@@ -143,21 +143,51 @@ class DrawGraph(object):
         ranked = sorted(pagerank.items(), key=lambda item: (-item[1], item[0].nodeID))
         return [node.nodeID for node, _ in ranked[:10]]
 
+    def _detect_dataset_config(self):
+        path = str(self.json_result_path).lower()
+        if 'youtube' in path:
+            return {
+                'edge': self._project_path('data', 'youtube', 'youtube-edges.txt'),
+                'community': self._project_path('data', 'youtube', 'youtube-labels.txt'),
+                'seed_dir': self._project_path('zjx_results', 'youtube_result'),
+                'IMM_file': 'IMM.txt',
+                'prob': 0.05,  # 与 main_youtube_emo 一致
+            }
+        if 'gml' in path:
+            return {
+                'edge': self._project_path('data', 'gml', 'gml0-edges.txt'),
+                'community': self._project_path('data', 'gml', 'gml0-department-labels(start0).txt'),
+                'seed_dir': self._project_path('zjx_results', 'gml_result'),
+                'IMM_file': 'IMM_p=0.1_k=10_RRs_253858.txt',
+                'prob': 0.1,
+            }
+        # default: email
+        return {
+            'edge': self._project_path('data', 'email', 'email-Eu-core.txt'),
+            'community': self._project_path('data', 'email', 'email-Eu-core-department-labels.txt'),
+            'seed_dir': self._project_path('zjx_results', 'email_result'),
+            'IMM_file': 'IMM_p=0.01_k=10.txt',
+            'prob': 0.01,
+        }
+
     def prepare_dynamic_baselines(self):
-        edge_file = self._project_path('data', 'email', 'email-Eu-core.txt')
-        community_file = self._project_path('data', 'email', 'email-Eu-core-department-labels.txt')
+        cfg = self._detect_dataset_config()
+        edge_file = cfg['edge']
+        community_file = cfg['community']
         if not edge_file.exists() or not community_file.exists():
+            print(f'[DrawGraph] skip dynamic baselines: {edge_file} or {community_file} missing')
             return
 
         self.email_edge_list, self.email_graph = load_graph(str(edge_file), str(community_file))
         self.email_imm = IMM(self.email_graph, 10, 0.1, 0.5, 1)
-        self.email_imm.set_edge_prob(0.01)
+        self.email_imm.set_edge_prob(cfg['prob'])
 
+        seed_dir = cfg['seed_dir']
         seed_file_map = {
-            'DE': self._project_path('zjx_results', 'email_result', 'De.txt'),
-            'DD': self._project_path('zjx_results', 'email_result', 'DD.txt'),
-            'IMM': self._project_path('zjx_results', 'email_result', 'IMM_p=0.01_k=10.txt'),
-            'WF': self._project_path('zjx_results', 'email_result', 'WF.txt'),
+            'DE': seed_dir / 'De.txt',
+            'DD': seed_dir / 'DD.txt',
+            'IMM': seed_dir / cfg['IMM_file'],
+            'WF': seed_dir / 'WF.txt',
         }
 
         for label, seed_file in seed_file_map.items():

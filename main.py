@@ -875,7 +875,7 @@ if __name__ == '__main__':
     # main_uvm_emo()
     # main_youtube_emo()
 
-    json_result_path = 'zjx_results/email_emo/'  # Path to your JSON files
+    json_result_path = 'zjx_results/youtube_emo/'  # Path to your JSON files
     DrawGraph(json_result_path)  # Create an instance of DrawGraph
     # main_CFF_networksgml()
     # main_IMM_networkgml()
